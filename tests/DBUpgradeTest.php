@@ -80,13 +80,13 @@ SQL;
         $pathDropFK = $structure->makeAlterTableDropForeignKeys('tbl', $existedStructure);
         $pathAddFK = $structure->makeAlterTableAddForeignKeys('tbl', $existedStructure);
 
-        $this->assertContains('DROP COLUMN `id`', $path);
-        $this->assertContains('DROP FOREIGN KEY `child_ibfk_1`', $pathDropFK);
-        $this->assertContains('ADD CONSTRAINT FOREIGN KEY (`parent_id2`) REFERENCES `parent2` (`id`)', $pathAddFK);
-        $this->assertContains('DROP PRIMARY KEY', $path);
-        $this->assertContains('ADD PRIMARY KEY (`id2`)', $path);
-        $this->assertContains('ADD KEY (`parent_id3`)', $path);
-        $this->assertContains('ADD KEY (`parent_id4`)', $path);
+        $this->assertStringContainsString('DROP COLUMN `id`', $path);
+        $this->assertStringContainsString('DROP FOREIGN KEY `child_ibfk_1`', $pathDropFK);
+        $this->assertStringContainsString('ADD CONSTRAINT FOREIGN KEY (`parent_id2`) REFERENCES `parent2` (`id`)', $pathAddFK);
+        $this->assertStringContainsString('DROP PRIMARY KEY', $path);
+        $this->assertStringContainsString('ADD PRIMARY KEY (`id2`)', $path);
+        $this->assertStringContainsString('ADD KEY (`parent_id3`)', $path);
+        $this->assertStringContainsString('ADD KEY (`parent_id4`)', $path);
     }
 
     public function testResourceUpgrade()
@@ -150,14 +150,14 @@ SQL;
         $structure->setForeignKeys($foreignKeys);
 
         $path = $structure->makeAlterTable('resource', $existedStructure);
-        $this->assertContains($c1 = 'DROP COLUMN `image_id`', $path);
-        $this->assertContains($c2 = "ADD COLUMN `media_id` INT(10) NOT NULL DEFAULT '0'", $path);
-        $this->assertContains($c3 = "ADD KEY (`media_id`)", $path);
+        $this->assertStringContainsString($c1 = 'DROP COLUMN `image_id`', $path);
+        $this->assertStringContainsString($c2 = "ADD COLUMN `media_id` INT(10) NOT NULL DEFAULT '0'", $path);
+        $this->assertStringContainsString($c3 = "ADD KEY (`media_id`)", $path);
         
         $pathDropFK = $structure->makeAlterTableDropForeignKeys('resource', $existedStructure);
         $pathAddFK = $structure->makeAlterTableAddForeignKeys('resource', $existedStructure);
 
-        $this->assertContains($c4 = "ADD CONSTRAINT FOREIGN KEY (`media_id`) REFERENCES `media` (`id`)", $pathAddFK);
+        $this->assertStringContainsString($c4 = "ADD CONSTRAINT FOREIGN KEY (`media_id`) REFERENCES `media` (`id`)", $pathAddFK);
 
         $this->assertEquals('ALTER TABLE `resource` ' . $c1 . ', ' . $c2 . ', ' . $c3, $path);
         $this->assertEquals('', $pathDropFK);
