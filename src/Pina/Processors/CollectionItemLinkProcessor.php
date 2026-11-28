@@ -25,13 +25,18 @@ class CollectionItemLinkProcessor
     /** @var string[] */
     private $context;
 
+    /** @var array */
+    private $params;
+
     /**
      * @param Schema $schema Задает схему данных
      * @param Location $location Ссылка на коллекцию, относительно нее будут строиться вложенные ссылки на элементы
      * @param string[] $fields Перечень полей, которые нужно преобразовать в ссылки. Если не указан, преобразуются все
+     * @param array $params Дополнительные параметры ссылки на элемент (попадут в query string), например ['display' => 'edit']
      */
-    public function __construct(Schema $schema, Location $location, $fields = [], $context = [])
+    public function __construct(Schema $schema, Location $location, $fields = [], $context = [], array $params = [])
     {
+        $this->params = $params;
         $this->schema = $schema;
         $this->location = $location;
         $this->fields = $fields;
@@ -63,7 +68,7 @@ class CollectionItemLinkProcessor
             if (strpos($processed[$key], '<a ')) {
                 continue;
             }
-            $processed[$key] = Html::a($processed[$key], $this->location->link('@/:id', ['id' => $raw[$pk]]));
+            $processed[$key] = Html::a($processed[$key], $this->location->link('@/:id', ['id' => $raw[$pk]] + $this->params));
         }
         return $processed;
     }

@@ -23,10 +23,85 @@ class Language
         static::$availableLanguages = $availableLanguages;
     }
 
+    /**
+     * Reads config/language.php: 'default' => code, optional 'available' => [codes]
+     */
     public static function init()
     {
         $config = Config::load('language');
         static::$code = $config['default'] ?? false;
+        if (isset($config['available'])) {
+            static::setAvailableLanguages($config['available']);
+        }
+    }
+
+    public static function getDefault(): string
+    {
+        $config = Config::load('language');
+        return $config['default'] ?? '';
+    }
+
+    public static function isAvailable(?string $code): bool
+    {
+        return $code !== null && in_array($code, static::$availableLanguages, true);
+    }
+
+    /**
+     * Picks the first non-empty localized value: given (or current) language,
+     * its fallback language, the default language, then the rest in given order
+     * @param array $values localized values keyed by language code
+     */
+    public static function pick(array $values, ?string $lang = null): string
+    {
+        foreach (static::resolveOrder(array_keys($values), $lang) as $code) {
+            $value = (string)$values[$code];
+            if ($value !== '') {
+                return $value;
+            }
+        }
+        return '';
+    }
+
+    /**
+     * SQL counterpart of pick(): COALESCE(NULLIF(primary, ''), ..., last).
+     * Fields must be already escaped by the caller
+     * @param string[] $fields field expressions keyed by language code
+     */
+    public static function sqlExpression(array $fields, ?string $lang = null): string
+    {
+        $ordered = [];
+        foreach (static::resolveOrder(array_keys($fields), $lang) as $code) {
+            $ordered[] = $fields[$code];
+        }
+
+        $last = array_pop($ordered);
+        if (empty($ordered)) {
+            return (string)$last;
+        }
+
+        $parts = [];
+        foreach ($ordered as $field) {
+            $parts[] = "NULLIF(" . $field . ", '')";
+        }
+        $parts[] = $last;
+        return 'COALESCE(' . implode(', ', $parts) . ')';
+    }
+
+    /**
+     * @param string[] $codes
+     * @return string[]
+     */
+    private static function resolveOrder(array $codes, ?string $lang): array
+    {
+        if ($lang === null) {
+            if (!isset(static::$code)) {
+                static::init();
+            }
+            $lang = (string)static::$code;
+        }
+
+        $preferred = [$lang, static::getFallbackLanguage($lang), static::getDefault()];
+        return array_values(array_unique(array_merge(array_intersect($preferred, $codes), $codes)));
     }
 
     /**

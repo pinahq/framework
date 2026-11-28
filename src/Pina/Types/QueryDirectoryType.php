@@ -44,6 +44,10 @@ abstract class QueryDirectoryType extends DirectoryType
      */
     public function normalize($value, $isMandatory)
     {
+        if ($this->isNullable() && !$isMandatory && ('' === $value || is_null($value))) {
+            return null;
+        }
+
         if (!$this->makeQuery()->whereId($value)->exists()) {
             throw new ValidateException(__("Выберите значение"));
         }

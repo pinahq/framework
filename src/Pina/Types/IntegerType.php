@@ -103,7 +103,47 @@ class IntegerType implements TypeInterface
             throw new ValidateException(__("Укажите целое число"));
         }
 
-        return intval($value);
+        $value = intval($value);
+        $this->validateRange($value);
+
+        return $value;
+    }
+
+    /**
+     * Нижняя граница допустимых значений, null - без ограничения
+     */
+    protected function getMin(): ?int
+    {
+        return null;
+    }
+
+    /**
+     * Верхняя граница допустимых значений, null - без ограничения
+     */
+    protected function getMax(): ?int
+    {
+        return null;
+    }
+
+    protected function validateRange(int $value): void
+    {
+        $min = $this->getMin();
+        $max = $this->getMax();
+        $isTooSmall = !is_null($min) && $value < $min;
+        $isTooLarge = !is_null($max) && $value > $max;
+        if (!$isTooSmall && !$isTooLarge) {
+            return;
+        }
+
+        if (!is_null($min) && !is_null($max)) {
+            throw new ValidateException(sprintf(__('Укажите значение от %s до %s'), $min, $max));
+        }
+
+        if ($isTooSmall) {
+            throw new ValidateException(sprintf(__('Укажите значение не меньше %s'), $min));
+        }
+
+        throw new ValidateException(sprintf(__('Укажите значение не больше %s'), $max));
     }
 
     public function getData($id)

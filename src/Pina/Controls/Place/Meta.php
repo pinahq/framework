@@ -13,6 +13,17 @@ class Meta extends Control
 
     protected $lines = [];
 
+    protected $titleTemplate = '%s';
+
+    /**
+     * @param string $template Шаблон заголовка страницы, %s заменяется на title, например '%s - Мой сайт'
+     */
+    public function setTitleTemplate(string $template)
+    {
+        $this->titleTemplate = $template;
+        return $this;
+    }
+
     public function set($name, $content)
     {
         $this->lines[$name] = $content;
@@ -42,7 +53,7 @@ class Meta extends Control
 
     protected function drawTitle($content)
     {
-        return Html::tag('title', $content);
+        return Html::tag('title', str_replace('%s', $content, $this->titleTemplate));
     }
 
     protected function makeMetaAttributes($name, $content)
