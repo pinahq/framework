@@ -6,3 +6,4 @@
 /.idea/
 /nbproject/
 /config/
+/.phpunit.result.cache
