@@ -15,6 +15,7 @@ use Pina\Controls\Form\HandledForm;
 use Pina\Controls\Form\SubmitButton;
 use Pina\Controls\RawHtml;
 use Pina\Controls\Record\EditableTableView;
+use Pina\Controls\Record\FilterForm;
 use Pina\Controls\Record\RecordForm;
 use Pina\Controls\Record\RecordView;
 use Pina\Controls\Record\TableView;
@@ -136,6 +137,14 @@ class RichEndpoint extends Endpoint
     protected function makeSubmit(string $title): SubmitButton
     {
         return App::make(SubmitButton::class)->setTitle($title);
+    }
+
+    /**
+     * Контрол формы поиска: переопределите, чтобы выбрать другую форму (например, PopupFilterForm) для эндпоинта
+     */
+    protected function createFilterForm(): FilterForm
+    {
+        return App::make(FilterForm::class);
     }
 
     protected function makeSidebarWrapper(): SidebarWrapper

@@ -13,6 +13,9 @@ use Pina\Types\CheckedEnabledType;
 
 class EditableTableView extends TableView
 {
+    protected $hideEnabledField = false;
+    protected $withContextMenu = false;
+
     protected $name = '';
 
     public function setName(string $name)

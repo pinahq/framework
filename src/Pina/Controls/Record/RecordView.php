@@ -3,6 +3,7 @@
 namespace Pina\Controls\Record;
 
 use Pina\App;
+use Pina\Controls\Components\Card;
 use Pina\Controls\Control;
 use Pina\Controls\ControlContainer;
 use Pina\Controls\Form\FormControl;
@@ -19,11 +20,21 @@ class RecordView extends ControlContainer implements InputFactoryInterface, Sche
     use RecordTrait;
 
     protected RecordFormCompiler $compiler;
-    
+
+    /** Контекстное меню записи (context.js) */
+    protected $withContextMenu = true;
+
+    /** Поля с тегом sidebar выводятся отдельной колонкой */
+    protected $withSidebar = true;
+
     public function __construct()
     {
         $this->compiler = $this->makeRecordFormCompiled();
         $this->append($this->compiler);
+        if ($this->withContextMenu) {
+            $this->setDataAttribute('resource', App::resource('@/context-menu'));
+            $this->addClass('context form');
+        }
     }
 
     /**
@@ -32,7 +43,40 @@ class RecordView extends ControlContainer implements InputFactoryInterface, Sche
      */
     protected function draw(): string
     {
+        if ($this->withContextMenu) {
+            App::assets()->addScript('/vendor/simple-css-styles/src/context/context.js');
+        }
         return Html::nest('div', $this->drawContent(), $this->makeAttributes());
+    }
+
+    protected function drawContent(): string
+    {
+        if (!$this->withSidebar) {
+            return parent::drawContent();
+        }
+
+        $sidebar = App::make(Card::class);
+
+        $schema = $this->record->getSchema();
+        $schema->forgetHiddenStatic();
+
+        $found = false;
+        foreach ($schema->getIterator() as $field) {
+            if ($field->hasTag('sidebar')) {
+                $sidebar->append($this->makeInput($field, $this->record));
+                $schema->forgetField($field->getName());
+                $found = true;
+            }
+        }
+
+        $content = parent::drawContent();
+
+        if (!$found) {
+            return $content;
+        }
+        $this->addClass('with-sidebar');
+
+        return Html::zz('.main%+.sidebar tile%', $content, $sidebar);
     }
 
     protected function makeRecordFormCompiled(): RecordFormCompiler

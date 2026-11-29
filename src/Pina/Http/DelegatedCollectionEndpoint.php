@@ -12,7 +12,6 @@ use Pina\Controls\Control;
 use Pina\Controls\Nav\ContextMenu;
 use Pina\Controls\Nav\Nav;
 use Pina\Controls\RawHtml;
-use Pina\Controls\Record\FilterForm;
 use Pina\Controls\SidebarWrapper;
 use Pina\Controls\Wrapper;
 use Pina\Data\DataCollection;
@@ -363,8 +362,7 @@ abstract class DelegatedCollectionEndpoint extends RichEndpoint
      */
     protected function makeFilterForm()
     {
-        /** @var FilterForm $form */
-        $form = App::make(FilterForm::class);
+        $form = $this->createFilterForm();
         $record = $this->getFilterRecord();
         $form->load($record);
         $form->getButtonRow()->append($this->makeResetButton());

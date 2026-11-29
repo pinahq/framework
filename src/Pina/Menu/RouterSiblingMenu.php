@@ -14,6 +14,7 @@ class RouterSiblingMenu extends Nav
     public function __construct()
     {
         parent::__construct();
+        $this->addClass('bar');
 
         $current = Input::getResource();
         list($controller, $action) = Url::route($current, 'get');

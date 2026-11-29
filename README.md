@@ -31,6 +31,32 @@ Pina не гарантирует в будущем поддержку верси
 
 Для начала работы нужно скачать bootstrap версию приложения (скоро будет на github и в composer), обновить зависимости через composer, прописать корректные настройки адреса сайта и БД, и запустить php pinacli.php system.update для обновления БД.
 
+## Интерфейс и фронтенд-ассеты
+
+Базовые контролы (формы, таблицы, карточки записей, меню, `DefaultLayout`) используют разметку [simple-css-styles](https://github.com/alex-yashin/simple-css-styles) и подключают её скрипты. В `public/vendor` проекта должны лежать:
+
+- `simple-css-styles/` — `vendor/normalize.css`, `src/pn.js`, `src/zz.js`, `src/ajax.js`, `src/form/form.js`, `src/form/textarea.js`, `src/overlay/overlay.js`, `src/context/context.js` (контекстные меню таблиц и карточек);
+- `slimselect/` — `slimselect.min.js`, `slimselect.css` (множественный выбор в `FormSelect`).
+
+Любой контрол можно заменить своим через контейнер: `App::container()->set(TableView::class, MyTableView::class)`.
+
+### Форма поиска
+
+По умолчанию в списках выводится обычная форма `Pina\Controls\Record\FilterForm`. Вариант со скрытой формой, кнопкой «Поиск» с превью заполненных фильтров и модальным окном — `Pina\Controls\Record\PopupFilterForm` (нужен `overlay.js`).
+
+Для всего проекта (в Module проекта):
+```
+App::container()->set(FilterForm::class, PopupFilterForm::class);
+```
+
+Для отдельного эндпоинта:
+```
+protected function createFilterForm(): FilterForm
+{
+    return App::make(PopupFilterForm::class);
+}
+```
+
 ## Настройки
 
 В папке config расположены конфигурационные файлы. Каждый из них представляет собой PHP-файл, возвращающий ассоциативный массив. Для обращения к настройкам используется класс \Pina\Config.

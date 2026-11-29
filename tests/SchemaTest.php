@@ -267,7 +267,7 @@ class SchemaTest extends TestCase
 
         $header = '<tr><th>Handler</th><th>Handler</th><th>Payload</th><th>Some title</th></tr>';
         $body = '<tr><td>1</td><td>2</td><td>3</td><td>4</td></tr>';
-        $html = '<div class="card"><div class="card-body"><table class="table table-hover">' . $header . $body . '</table></div></div>';
+        $html = '<div class="card"><div class="card-body"><div class="table"><table class="table table-hover">' . $header . $body . '</table></div></div></div>';
 
         $this->assertEquals($html, $view->__toString());
     }

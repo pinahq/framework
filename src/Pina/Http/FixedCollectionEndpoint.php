@@ -8,7 +8,6 @@ use Pina\Composers\CollectionComposer;
 use Pina\Controls\Components\ButtonRow;
 use Pina\Controls\Components\PagingControl;
 use Pina\Controls\Control;
-use Pina\Controls\Record\FilterForm;
 use Pina\Controls\Record\TableView;
 use Pina\Data\DataRecord;
 use Pina\Data\DataTable;
@@ -132,8 +131,7 @@ abstract class FixedCollectionEndpoint extends RichEndpoint
      */
     protected function makeFilterForm()
     {
-        /** @var FilterForm $form */
-        $form = App::make(FilterForm::class);
+        $form = $this->createFilterForm();
         $schema = $this->getFilterSchema();
         $normalized = $schema->normalize($this->query()->all());
         $form->load(new DataRecord($normalized, $schema));

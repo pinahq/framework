@@ -81,19 +81,22 @@ class ControllerTest extends TestCase
             $data[$k]['worker_id'] = '-';
             unset($data[$k]['error']);
             unset($data[$k]['created_at']);
-            $tableContent .= '<tr>' . implode(
+            $tableContent .= '<tr class="context" data-resource="/lk/1/cron-events/' . $data[$k]['id'] . '/context-menu">' . implode(
                     array_map(function ($a) use ($url) {
                         return '<td><a href="'.$url.'">' . $a . '</a></td>';
                     }, $data[$k])
                 ) . '</tr>';
         }
 
-        $expectedHtml = '<div class="row"><div class="col-lg-8"><div class="card"><div class="card-body">'
+        $expectedHtml = '<div class="container section"><nav class="actions">'
+            . '<form class="fm6a9d9f360e46e form" action="" method="get"><div class="card"><div class="card-body"><div class="form-group"><label class="control-label">Поиск</label><input type="text" class="form-control" name="search"></div></div></div><div class="buttons"><button type="submit" class="btn btn-primary">Искать</button><a class="btn btn-default" href="lk/1/cron-events">Сбросить</a></div></form>'
+            . '<a class="btn btn-default" href="lk/1/cron-events/create">Добавить</a></nav>'
+            . '<div class="card"><div class="card-body"><div class="table">'
             . '<table class="table table-hover">'
             . '<tr><th>ID</th><th>Handler</th><th>Payload</th><th>Priority</th><th>Delay</th><th>Worker ID</th><th>Scheduled at</th><th>Started at</th></tr>'
             . $tableContent
             . '</table>'
-            . '</div></div><div class="buttons"><a class="btn btn-primary" href="lk/1/cron-events/create">Добавить</a></div></div><div class="col-lg-4"><form class="fm6a9d9f360e46e form" action="" method="get"><div class="card"><div class="card-body"><div class="form-group"><label class="control-label">Поиск</label><input type="text" class="form-control" name="search"></div></div></div><div class="buttons row"><div class="col-sm-4"><button type="submit" class="btn btn-primary">Искать</button></div><div class="col-sm-8 text-right"><a class="btn btn-default" href="lk/1/cron-events">Сбросить</a></div></div></form><a class="btn btn-default" href="lk/1/cron-events/create">Добавить</a></div></div>';
+            . '</div></div></div><div class="buttons"><a class="btn btn-primary" href="lk/1/cron-events/create">Добавить</a></div></div>';
 
 
         $request = new Request($_GET, [], [], $_COOKIE, $_FILES, $_SERVER);
@@ -111,12 +114,12 @@ class ControllerTest extends TestCase
 
         $removeButton = '<a class="pina-action btn btn-default" href="#" data-resource="lk/1/cron-events" data-method="delete" data-params="">Удалить</a>';
 
-        $expectedRowHtml = '<div class="row"><div class="col-lg-8">'
-            . '<div><div class="card"><div class="card-body">'
+        $expectedRowHtml = '<div class="container section">'
+            . '<div class="context form" data-resource="/context-menu"><div class="card"><div class="card-body">'
             . $this->getStaticFormInner($id)
             . '</div></div></div>'
-            . '<div class="buttons row"><div class="col-sm-4"></div><div class="col-sm-8 text-right">' . $removeButton.'</div></div>'
-            . '</div></div>'
+            . '<div class="buttons">' . $removeButton . '</div>'
+            . '</div>'
         ;
 
         $r = $endpoint->show($id);
@@ -192,24 +195,24 @@ class ControllerTest extends TestCase
         $expectedWrapHtml = '<form action="/delete!" method="post">'
             . '<p>note</p>'
             . '<table><tr><td>'
-            . '<div class="row"><div class="col-lg-8">'
-            . '<div><div class="card"><div class="card-body">'
+            . '<div class="container section">'
+            . '<div class="context form" data-resource="/context-menu"><div class="card"><div class="card-body">'
             . $this->getStaticFormInner($id)
             . '</div></div></div>'
-            . '<div class="buttons row"><div class="col-sm-4"></div><div class="col-sm-8 text-right">' . $removeButton .'</div></div>'
-            . '</div></div>'
+            . '<div class="buttons">' . $removeButton . '</div>'
+            . '</div>'
             . '</td></tr></table>'
             . '</form>';
 
         $this->assertEquals($expectedWrapHtml, (string)$r);
 
         $expectedWrapHtml = '<table><tr><td>'
-            . '<div class="row"><div class="col-lg-8">'
-            . '<div><div class="card"><div class="card-body">'
+            . '<div class="container section">'
+            . '<div class="context form" data-resource="/context-menu"><div class="card"><div class="card-body">'
             . $this->getStaticFormInner($id)
             . '</div></div></div>'
-            . '<div class="buttons row"><div class="col-sm-4"></div><div class="col-sm-8 text-right">' . $removeButton . '</div></div>'
-            . '</div></div>'
+            . '<div class="buttons">' . $removeButton . '</div>'
+            . '</div>'
             . '</td></tr></table>';
 
         $this->assertEquals($expectedWrapHtml, (string)$r->unwrap());
@@ -251,30 +254,30 @@ class ControllerTest extends TestCase
 
     private function getStaticFormInner($id)
     {
-        return '<div class="form-group"><label class="control-label">ID</label><div class="form-control-static">'.$id.'</div></div>'
-            . '<div class="form-group"><label class="control-label">Handler</label><div class="form-control-static">order.paid</div></div>'
-            . '<div class="form-group"><label class="control-label">Payload</label><div class="form-control-static">123</div></div>'
-            . '<div class="form-group"><label class="control-label">Priority</label><div class="form-control-static">1</div></div>'
-            . '<div class="form-group"><label class="control-label">Delay</label><div class="form-control-static">0</div></div>'
-            . '<div class="form-group"><label class="control-label">Error</label><div class="form-control-static"></div></div>'
-            . '<div class="form-group"><label class="control-label">Worker ID</label><div class="form-control-static">-</div></div>'
-            . '<div class="form-group"><label class="control-label">Created at</label><div class="form-control-static">2020-01-02 03:04:05</div></div>'
-            . '<div class="form-group"><label class="control-label">Scheduled at</label><div class="form-control-static">2020-01-02 03:04:05</div></div>'
-            . '<div class="form-group"><label class="control-label">Started at</label><div class="form-control-static"></div></div>';
+        return '<div class="form-group filled"><label class="control-label">ID</label><div class="form-control form-static">'.$id.'</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Handler</label><div class="form-control form-static">order.paid</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Payload</label><div class="form-control form-static">123</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Priority</label><div class="form-control form-static">1</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Delay</label><div class="form-control form-static">0</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Error</label><div class="form-control form-static"></div></div>'
+            . '<div class="form-group filled"><label class="control-label">Worker ID</label><div class="form-control form-static">-</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Created at</label><div class="form-control form-static">2020-01-02 03:04:05</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Scheduled at</label><div class="form-control form-static">2020-01-02 03:04:05</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Started at</label><div class="form-control form-static"></div></div>';
     }
 
     private function getEditFormInner($id)
     {
-        return '<div class="form-group"><label class="control-label">ID *</label><div class="form-control-static">'.$id.'</div></div>'
-            . '<div class="form-group"><label class="control-label">Handler *</label><div class="form-control-static">order.paid</div></div>'
-            . '<div class="form-group"><label class="control-label">Payload</label><div class="form-control-static">123</div></div>'
-            . '<div class="form-group"><label class="control-label">Priority</label><div class="form-control-static">1</div></div>'
-            . '<div class="form-group"><label class="control-label">Delay</label><div class="form-control-static">0</div></div>'
-            . '<div class="form-group"><label class="control-label">Error</label><div class="form-control-static"></div></div>'
-            . '<div class="form-group"><label class="control-label">Worker ID</label><div class="form-control-static">-</div></div>'
-            . '<div class="form-group"><label class="control-label">Created at</label><div class="form-control-static">2020-01-02 03:04:05</div></div>'
-            . '<div class="form-group"><label class="control-label">Scheduled at</label><div class="form-control-static">2020-01-02 03:04:05</div></div>'
-            . '<div class="form-group"><label class="control-label">Started at</label><div class="form-control-static"></div></div>';
+        return '<div class="form-group filled"><label class="control-label">ID *</label><div class="form-control form-static">'.$id.'</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Handler *</label><div class="form-control form-static">order.paid</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Payload</label><div class="form-control form-static">123</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Priority</label><div class="form-control form-static">1</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Delay</label><div class="form-control form-static">0</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Error</label><div class="form-control form-static"></div></div>'
+            . '<div class="form-group filled"><label class="control-label">Worker ID</label><div class="form-control form-static">-</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Created at</label><div class="form-control form-static">2020-01-02 03:04:05</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Scheduled at</label><div class="form-control form-static">2020-01-02 03:04:05</div></div>'
+            . '<div class="form-group filled"><label class="control-label">Started at</label><div class="form-control form-static"></div></div>';
     }
     private function getForcedEditFormInner($id)
     {

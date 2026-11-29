@@ -8,12 +8,21 @@ use Pina\Html;
 class FormFlagStatic extends FormStatic
 {
 
+    // без класса filled из FormStatic: флаг рисуется символом, а не полем form-static
+    protected function makeAttributes($attributes = [])
+    {
+        return FormInput::makeAttributes($attributes);
+    }
+
     protected function drawInput()
     {
-        if ($this->value == 'Y') {
-            return Html::nest('span.mdi mdi-check-circle text-success');
+        $symbol = $this->value == 'Y'
+            ? Html::nest('span.ff ff-checked', '☑')
+            : Html::nest('span.ff', '☒');
+        if ($this->compact) {
+            $symbol .= $this->title;
         }
-        return Html::nest('span.mdi mdi-close-circle text-warning');
+        return $symbol;
     }
 
 }

@@ -2,26 +2,23 @@
 
 namespace Pina\Controls\Record;
 
-use Pina\Controls\Control;
-use Pina\Data\DataRecord;
+use Pina\Controls\RawHtml;
 
 class BreadcrumbView extends LinkedListView
 {
 
     public function __construct()
     {
-        $this->addClass('breadcrumb');
+        $this->addClass('nav bar');
     }
 
-    /**
-     * @param DataRecord $record
-     * @return Control
-     */
     protected function makeItem($record)
     {
-        $item = parent::makeItem($record);
-        $item->addClass('breadcrumb-item');
-        return $item;
+        $link = $record->getMeta('link');
+        if (empty($link)) {
+            return new RawHtml();
+        }
+        return parent::makeItem($record);
     }
 
 }

@@ -18,6 +18,10 @@ class FormInput extends FormControl
     protected $placeholder = null;
     protected $required = false;
     protected $compact = false;
+    /** Описание поля выводится подсказкой, иначе текстом под полем */
+    protected $descriptionAsTooltip = true;
+    /** Обязательное поле проверяется браузером через атрибут required */
+    protected $withRequiredAttribute = true;
 
     /**
      * @param string $title
@@ -113,7 +117,15 @@ class FormInput extends FormControl
 
     protected function drawControl()
     {
-        return $this->drawInput() . $this->drawDescription();
+        $input = $this->drawInput();
+        $description = $this->drawDescription();
+        if (!$this->descriptionAsTooltip) {
+            return $input . $description;
+        }
+        if ($description) {
+            return Html::nest('.input-group', $input . $description);
+        }
+        return $input;
     }
 
     protected function drawInput()
@@ -126,7 +138,10 @@ class FormInput extends FormControl
         if (empty($this->description)) {
             return '';
         }
-        return Html::nest('span.help-block text-muted/small', $this->description);
+        if (!$this->descriptionAsTooltip) {
+            return Html::nest('span.help-block text-muted/small', $this->description);
+        }
+        return Html::nest('a.tooltip[href=#]/div', $this->description);
     }
 
     protected function makeInputOptions()
@@ -137,6 +152,9 @@ class FormInput extends FormControl
         }
         if ($this->placeholder) {
             $options['placeholder'] = $this->placeholder;
+        }
+        if ($this->required && $this->withRequiredAttribute) {
+            $options['required'] = true;
         }
         return $options;
     }

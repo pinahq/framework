@@ -15,6 +15,11 @@ class PagingControl extends Control
     protected $paging = null;
     protected $linkContext = [];
 
+    public function __construct()
+    {
+        $this->addClass('nav bar');
+    }
+
     public function init(Paging $paging)
     {
         $this->paging = $paging;

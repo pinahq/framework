@@ -20,6 +20,9 @@ use Pina\Data\DataRecord;
  */
 class CheckTableView extends TableView
 {
+    protected $hideEnabledField = false;
+    protected $withContextMenu = false;
+
     protected function buildHeader()
     {
         return parent::buildHeader()->prepend($this->makeCheckAll());

@@ -33,13 +33,7 @@ class SidebarWrapper extends ControlContainer
 
     protected function draw(): string
     {
-        $left = Html::tag(
-            'div',
-            $this->drawContent(),
-            ['class' => 'col-lg-' . $this->width]
-        );
-
-        return Html::tag('div', $left . $this->drawSidebar(), $this->makeAttributes(['class' => 'row']));
+        return Html::nest('.container section', $this->drawSidebar() . $this->drawContent(), $this->makeAttributes());
     }
 
     protected function drawSidebar()
@@ -47,7 +41,11 @@ class SidebarWrapper extends ControlContainer
         if (empty($this->sidebar)) {
             return '';
         }
-        return Html::tag('div', implode('', $this->sidebar), ['class' => 'col-lg-' . (12 - $this->width)]);
+        $r = '';
+        foreach ($this->sidebar as $control) {
+            $r .= (string)$control;
+        }
+        return Html::nest('nav.actions', $r);
     }
 
 }

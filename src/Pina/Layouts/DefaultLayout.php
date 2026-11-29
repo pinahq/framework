@@ -6,12 +6,14 @@ use Exception;
 use Pina\App;
 use Pina\Config;
 use Pina\Controls\ControlContainer;
+use Pina\Controls\Nav\Nav;
 use Pina\Controls\Place\IconMeta;
 use Pina\Controls\Place\Meta;
 use Pina\CSRF;
 use Pina\Html;
 use Pina\Input;
 use Pina\Menu\MainMenu;
+use Pina\Menu\MobileBurger;
 use Pina\Menu\RouterSiblingMenu;
 use Pina\Menu\SectionMenuComposer;
 
@@ -34,7 +36,15 @@ class DefaultLayout extends ControlContainer
 
     protected function loadResources()
     {
+        App::assets()->addStyle('/vendor/simple-css-styles/vendor/normalize.css');
 
+        App::assets()->addScript('/vendor/simple-css-styles/src/pn.js');
+        App::assets()->addScript('/vendor/simple-css-styles/src/zz.js');
+        App::assets()->addScript('/vendor/simple-css-styles/src/ajax.js');
+
+        App::assets()->addScript('/vendor/simple-css-styles/src/form/form.js');
+        App::assets()->addScript('/vendor/simple-css-styles/src/overlay/overlay.js');
+        App::assets()->addScript('/vendor/simple-css-styles/src/form/textarea.js');
     }
 
     /**
@@ -56,12 +66,38 @@ class DefaultLayout extends ControlContainer
      */
     protected function drawHeader()
     {
-        return Html::nest('header/.container', $this->drawMainMenu());
+        return $this->drawSystemAlert() . Html::nest('header/.container', $this->drawMainMenu());
     }
 
     protected function drawMainMenu()
     {
-        return clone App::load(MainMenu::class);
+        return clone App::load(MainMenu::class) . $this->drawMobileBurger();
+    }
+
+    protected function drawMobileBurger()
+    {
+        /** @var Nav $burger */
+        $burger = App::make(MobileBurger::class);
+
+        /** @var MainMenu $mainMenu */
+        $mainMenu = clone App::load(MainMenu::class);
+        $mainMenu->removeClass('bar');
+        $mainMenu->removeClass('desktop');
+        $mainMenu->addClass('columned');
+
+        $burger->prependDropdown('☰', $mainMenu);
+
+        return $burger;
+    }
+
+    protected function drawSystemAlert()
+    {
+        $alert = $_ENV['system_alert'] ?? '';
+        if (empty($alert)) {
+            return '';
+        }
+
+        return Html::nest('.alert alert-danger/.container', $alert);
     }
 
     /**

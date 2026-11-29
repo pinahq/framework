@@ -6,6 +6,7 @@ use Pina\Html;
 
 class FormCheckbox extends FormInput
 {
+    protected $descriptionAsTooltip = false;
     protected $type = 'checkbox';
     protected $checkedValue = 'Y';
 

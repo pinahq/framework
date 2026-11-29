@@ -11,6 +11,7 @@ use function Pina\__;
  */
 class FilterForm extends RecordForm
 {
+    protected $withSidebar = false;
 
     public function __construct()
     {

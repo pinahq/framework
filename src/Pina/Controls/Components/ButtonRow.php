@@ -35,14 +35,7 @@ class ButtonRow extends ControlContainer
 
     protected function draw(): string
     {
-        $inner = $this->drawContent();
-        if ($inner) {
-            $left = Html::tag('div', $this->drawMain(), ['class' => 'col-sm-4']);
-            $right = Html::tag('div', $inner, ['class' => 'col-sm-8 text-right']);
-            return Html::tag('div', $left . $right, $this->makeAttributes(['class' => 'buttons row']));
-        }
-
-        return Html::tag('div', $this->drawMain(), $this->makeAttributes(['class' => 'buttons']));
+        return Html::nest('.buttons', $this->drawMain() . $this->drawContent(), $this->makeAttributes());
     }
 
     protected function drawMain()
