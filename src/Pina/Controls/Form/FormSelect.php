@@ -11,7 +11,6 @@ use Pina\Html;
  */
 class FormSelect extends FormInput
 {
-    protected $descriptionAsTooltip = false;
 
     protected $variants = [];
     protected $multiple = false;

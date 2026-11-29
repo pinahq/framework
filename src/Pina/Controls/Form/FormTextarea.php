@@ -10,7 +10,6 @@ use Pina\Html;
  */
 class FormTextarea extends FormInput
 {
-    protected $descriptionAsTooltip = false;
 
     /** @var integer */
     protected $rows = 3;

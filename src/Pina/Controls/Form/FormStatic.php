@@ -10,7 +10,6 @@ use Pina\Html;
  */
 class FormStatic extends FormInput
 {
-    protected $descriptionAsTooltip = false;
 
     protected function makeAttributes($attributes = [])
     {
