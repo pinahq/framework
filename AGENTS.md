@@ -12,8 +12,8 @@ vendor/bin/phpunit                          # все тесты
 vendor/bin/phpunit --filter TypesTest       # один класс или тест
 php -l path/to/File.php                     # проверка синтаксиса
 ```
-
 - Тесты инициализируют приложение через `App::init(__DIR__ . '/config')`, конфиг лежит в `tests/config/`.
+
 ## Не редактировать
 - `vendor/`, `composer.lock` — только через composer
 - `tests/var/` — кэш и логи тестов
