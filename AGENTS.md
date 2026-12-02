@@ -65,7 +65,7 @@ php -l path/to/File.php                     # проверка синтакси�
       $router->register('books', Endpoints\BookEndpoint::class);
   });
   ```
-  Элемент коллекции в пути пропускать нельзя. Подмаршруты задаются именами методов: `showSection($id)`, `storeSection`, `updateSection`, `destroySection`, `indexSection($parentId)` → `books/:id/section[/:id]`.
+  Элемент коллекции в пути пропускать нельзя. Подмаршруты задаются именами методов: `showSection($id, $sectionId)`, `storeSection($id, $sectionId)`, `updateSection($id, $sectionId)`, `destroySection($id, $sectionId)`, `indexSection($sectionId)` → `books/:id/section[/:sectionId]`.
 
 ### Controls
 - В `draw()` корневой тег рисуй через `Html::tag($tag, $content, $this->makeAttributes([...]))`; вложенные теги — без `makeAttributes`.
