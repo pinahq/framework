@@ -11,6 +11,8 @@ use Pina\Data\Schema;
 use Pina\Http\BodilessResponse;
 use Pina\Http\Location;
 use Pina\Http\Url;
+use Pina\Layouts\DefaultLayout;
+use Pina\Menu\AdminMenu;
 use Pina\Processors\CollectionItemLinkProcessor;
 use Pina\Types\StringType;
 
@@ -80,6 +82,25 @@ class ExtractedControlsTest extends TestCase
         $this->assertEquals(
             '<li class="dropdown"><a href="#">Title</a><div class="dropdown-menu"><ul class="nav"><li>Item</li></ul></div></li>',
             (string)$menu
+        );
+    }
+
+    public function testAdminMenuAboveHeader()
+    {
+        $layout = new class extends DefaultLayout {
+            public function header(): string
+            {
+                return $this->drawHeader();
+            }
+        };
+        $this->assertStringStartsWith('<header>', $layout->header());
+
+        $item = new RawHtml();
+        $item->setText('<li>Admin</li>');
+        AdminMenu::load()->append($item);
+        $this->assertStringStartsWith(
+            '<div class="admin-menu"><div class="container"><ul class="bar nav"><li>Admin</li></ul></div></div><header>',
+            $layout->header()
         );
     }
 

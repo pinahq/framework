@@ -12,6 +12,7 @@ use Pina\Controls\Place\Meta;
 use Pina\CSRF;
 use Pina\Html;
 use Pina\Input;
+use Pina\Menu\AdminMenu;
 use Pina\Menu\MainMenu;
 use Pina\Menu\MobileBurger;
 use Pina\Menu\RouterSiblingMenu;
@@ -66,7 +67,13 @@ class DefaultLayout extends ControlContainer
      */
     protected function drawHeader()
     {
-        return $this->drawSystemAlert() . Html::nest('header/.container', $this->drawMainMenu());
+        return $this->drawAdminMenu() . $this->drawSystemAlert() . Html::nest('header/.container', $this->drawMainMenu());
+    }
+
+    protected function drawAdminMenu()
+    {
+        $menu = strval(AdminMenu::load());
+        return $menu ? Html::nest('.admin-menu/.container', $menu) : '';
     }
 
     protected function drawMainMenu()
