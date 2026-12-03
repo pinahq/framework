@@ -15,8 +15,7 @@ class PrintUnusedTables extends Command
 
         $usedTables = [];
 
-        App::modules()->walkClasses(
-            'Gateway',
+        App::modules()->walkGateways(
             function (TableDataGateway $gw) use (&$usedTables) {
                 $table = $gw->getTable();
                 if (empty($table)) {

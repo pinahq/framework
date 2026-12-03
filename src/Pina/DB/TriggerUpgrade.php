@@ -2,6 +2,7 @@
 
 namespace Pina\DB;
 
+use Exception;
 use Pina\App;
 use Pina\Arr;
 use Pina\Log;
@@ -68,22 +69,24 @@ class TriggerUpgrade {
     }
 
     /**
-     * Склеивает фрагменты одного события в тело триггера. Одинаковые фрагменты вставляются один раз:
-     * схема может принадлежать нескольким Gateway (наследник и родитель обходятся оба)
+     * Склеивает фрагменты одного события в тело триггера. Повтор фрагмента — ошибка описания:
+     * он выполнился бы дважды
      * @param string[] $statements
      * @return string
+     * @throws Exception
      */
     public static function makeStatement(array $statements): string
     {
-        $unique = [];
+        $normalized = [];
         foreach ($statements as $statement) {
-            $normalized = rtrim(trim($statement), ';') . ';';
-            if (!in_array($normalized, $unique, true)) {
-                $unique[] = $normalized;
+            $fragment = rtrim(trim($statement), ';') . ';';
+            if (in_array($fragment, $normalized, true)) {
+                throw new Exception('Trigger fragment is declared twice: ' . $fragment);
             }
+            $normalized[] = $fragment;
         }
 
-        return 'BEGIN ' . implode('', $unique) . ' END';
+        return 'BEGIN ' . implode('', $normalized) . ' END';
     }
 
     protected static function getCreateTriggerQueries($table, $action, $statement)

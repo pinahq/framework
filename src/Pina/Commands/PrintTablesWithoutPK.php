@@ -11,8 +11,7 @@ class PrintTablesWithoutPK extends Command
 
     protected function execute($input = '')
     {
-        App::modules()->walkClasses(
-            'Gateway',
+        App::modules()->walkGateways(
             function (TableDataGateway $gw) {
                 $table = $gw->getTable();
                 if (empty($table)) {

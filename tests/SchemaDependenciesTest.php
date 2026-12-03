@@ -156,12 +156,18 @@ class SchemaDependenciesTest extends TestCase
         $schema->makeTriggers('dep_parent');
     }
 
-    public function testTriggerFragmentsAreDeduplicated()
+    public function testTriggerFragmentsAreJoined()
     {
         $this->assertEquals(
             'BEGIN SET @a=1;SET @b=2; END',
-            TriggerUpgrade::makeStatement(['SET @a=1', 'SET @b=2;', ' SET @a=1; '])
+            TriggerUpgrade::makeStatement(['SET @a=1', 'SET @b=2;'])
         );
+    }
+
+    public function testDuplicateTriggerFragmentFails()
+    {
+        $this->expectException(Exception::class);
+        TriggerUpgrade::makeStatement(['SET @a=1', 'SET @b=2;', ' SET @a=1; ']);
     }
 
     public function testRelationDeleteData()

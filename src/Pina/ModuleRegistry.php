@@ -95,11 +95,9 @@ class ModuleRegistry implements IteratorAggregate
             });
 
             foreach ($files as $file) {
-                $className = $ns . '\\' . pathinfo($file, PATHINFO_FILENAME);
-                try {
-                    $c = new $className;
+                $c = $this->instantiate($ns . '\\' . pathinfo($file, PATHINFO_FILENAME));
+                if ($c) {
                     $callback($c);
-                } catch (\Throwable $e) {
                 }
             }
         }
@@ -114,12 +112,59 @@ class ModuleRegistry implements IteratorAggregate
     public function walkClasses(string $type, callable $callback)
     {
         $this->walkClassNames($type, function($className) use ($callback) {
-            try {
-                $c = new $className;
+            $c = $this->instantiate($className);
+            if ($c) {
                 $callback($c);
-            } catch (\Throwable $e) {
             }
         });
+    }
+
+    /**
+     * Обходит Gateway модулей: каждый класс берется через контейнер и один раз,
+     * поэтому Gateway, подмененный приложением, описывает свою таблицу вместо исходного.
+     * Два разных класса на одну таблицу — ошибка: они претендовали бы на разную структуру и триггеры
+     * @param callable $callback Функция, которая вызывается с каждым TableDataGateway
+     * @throws \Exception
+     */
+    public function walkGateways(callable $callback)
+    {
+        $gateways = [];
+        $tables = [];
+        $this->walkClasses('Gateway', function (TableDataGateway $gateway) use (&$gateways, &$tables) {
+            $gateway = App::make(get_class($gateway));
+            $className = get_class($gateway);
+            if (isset($gateways[$className])) {
+                return;
+            }
+
+            $table = $gateway->getTable();
+            if (isset($tables[$table])) {
+                throw new \Exception(
+                    'Table ' . $table . ' is described by both ' . $tables[$table] . ' and ' . $className
+                );
+            }
+
+            $gateways[$className] = $gateway;
+            $tables[$table] = $className;
+        });
+
+        foreach ($gateways as $gateway) {
+            $callback($gateway);
+        }
+    }
+
+    /**
+     * Объект найденного класса или null, если класс нельзя создать: по суффиксу
+     * в обход попадают и абстрактные базовые классы (TableDataGateway, QueryDirectoryType).
+     * Ошибки обработчика сюда не попадают и пробрасываются
+     */
+    protected function instantiate(string $className)
+    {
+        try {
+            return new $className;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
