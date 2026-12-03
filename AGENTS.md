@@ -85,6 +85,8 @@ php -l path/to/File.php                     # проверка синтакси�
 
 ### Controls
 - В `draw()` корневой тег рисуй через `Html::tag($tag, $content, $this->makeAttributes([...]))`; вложенные теги — без `makeAttributes`.
+- `Html::tag`/`nest`/`zz`/`a` экранируют только атрибуты, содержимое — нет: данные пользователей и справочников оборачивай в `Html::encode()`.
+- Меню: основное — `MainMenu::load()`, администрирование — `AdminMenu::load()` (`DefaultLayout` выводит его над шапкой, если в нем есть пункты). Раздел добавляется при регистрации роута: `$router->register('books', BookEndpoint::class)->permit('root')->addToMenu(AdminMenu::load())`; пункты без прав доступа не выводятся.
 - Семантическая верстка (`nav`, `article`, `aside`, `main`). Классы — либо тип интерфейса (`.btn`, `.card`, `.nav`, `.tiles`), либо бизнес-сущность на контейнере (`.journals`); не склеивай их (`.author.card`, а не `.author-card`).
 - Формы по полям таблиц: `RecordForm`/`FilterForm` + `DataRecord` из данных и `Schema`. Схемы: `getSchema()`, `addSchema()`/`merge()`, `fieldset([...])->makeSchema()`, `add()`.
 - Типы данных: `format` — текст, `draw` — HTML, `play` — интерактивный HTML, `makeControl` — контрол редактирования.
