@@ -168,6 +168,16 @@ class Relation extends DirectoryType
         }
     }
 
+    /**
+     * Удаляет строки таблицы связей, относящиеся к записи-владельцу $id
+     */
+    public function deleteData($id): void
+    {
+        $this->makeRelationQuery()
+            ->whereBy($this->relationField, $id)
+            ->delete();
+    }
+
     public function filter(TableDataGateway $query, $key, $value): void
     {
         if (empty($value)) {

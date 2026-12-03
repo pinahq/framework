@@ -9,6 +9,7 @@ use Pina\Controls\Form\FormStatic;
 use Pina\Controls\Form\HiddenInput;
 use Pina\Controls\Form\NoInput;
 use Pina\Data\Field;
+use Pina\DB\ForeignKey;
 use Pina\TableDataGateway;
 use function Pina\__;
 
@@ -159,6 +160,20 @@ class IntegerType implements TypeInterface
     public function getSQLType(): string
     {
         return "int(" . $this->getSize() . ")";
+    }
+
+    public function getForeignKey(string $field): ?ForeignKey
+    {
+        return null;
+    }
+
+    public function deleteData($id): void
+    {
+    }
+
+    public function getTriggers(string $table, Field $field): array
+    {
+        return [];
     }
 
     public function filter(TableDataGateway $query, $key, $value): void

@@ -2,7 +2,9 @@
 
 namespace Pina\Data;
 
+use Exception;
 use Pina\App;
+use Pina\DB\ForeignKey;
 
 use function array_filter;
 use function implode;
@@ -24,6 +26,14 @@ class Field
     protected $isDetailed = false;
     protected $tags = [];
     protected $width = 12;
+
+    /** Внешний ключ типа создается в БД, только если поле его включило */
+    protected $hasForeignKey = false;
+    protected $foreignKeyOnUpdate = '';
+    protected $foreignKeyOnDelete = '';
+
+    /** @var FieldReference[] */
+    protected $dependencies = [];
 
     //TODO: временный атрибут, по идее должно управляться через тип отношений (one-to-one, one-to-many, many-to-many)
     protected $isMultiple = false;
@@ -304,6 +314,65 @@ class Field
     public function isFiltrable()
     {
         return App::type($this->type)->isFiltrable();
+    }
+
+    /**
+     * Включает в БД внешний ключ, который описывает тип поля
+     * @param string $onUpdate действие при изменении ключа ссылки (CASCADE, SET NULL, RESTRICT...), '' - по умолчанию БД
+     * @param string $onDelete действие при удалении ссылки, '' - по умолчанию БД
+     * @return $this
+     */
+    public function applyForeignKey(string $onUpdate = '', string $onDelete = ''): Field
+    {
+        $this->hasForeignKey = true;
+        $this->foreignKeyOnUpdate = $onUpdate;
+        $this->foreignKeyOnDelete = $onDelete;
+        return $this;
+    }
+
+    /**
+     * Внешний ключ поля для структуры БД; null, если поле ключ не включало
+     * @return ForeignKey|null
+     * @throws Exception
+     */
+    public function makeForeignKey(): ?ForeignKey
+    {
+        if (!$this->hasForeignKey) {
+            return null;
+        }
+
+        $foreignKey = App::type($this->type)->getForeignKey($this->key);
+        if (is_null($foreignKey)) {
+            throw new Exception('Field ' . $this->key . ' enables a foreign key, but its type does not reference a table');
+        }
+
+        if ($this->foreignKeyOnUpdate) {
+            $foreignKey->onUpdate($this->foreignKeyOnUpdate);
+        }
+        if ($this->foreignKeyOnDelete) {
+            $foreignKey->onDelete($this->foreignKeyOnDelete);
+        }
+
+        return $foreignKey;
+    }
+
+    /**
+     * Указывает поля, от которых зависит значение поля; смысл зависимости определяет тип поля
+     * @param FieldReference ...$references
+     * @return $this
+     */
+    public function dependsOn(FieldReference ...$references): Field
+    {
+        $this->dependencies = array_merge($this->dependencies, $references);
+        return $this;
+    }
+
+    /**
+     * @return FieldReference[]
+     */
+    public function getDependencies(): array
+    {
+        return $this->dependencies;
     }
 
 }

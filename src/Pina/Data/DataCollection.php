@@ -272,7 +272,12 @@ abstract class DataCollection
      */
     public function delete(string $id)
     {
-        $this->makeQuery()->whereId($id)->delete();
+        // данные вне таблицы удаляются до записи: ссылки на нее без CASCADE иначе не дадут ее удалить;
+        // схема таблицы, а не коллекции: вычисляемые поля коллекции данными записи не владеют
+        App::db()->transaction(function () use ($id) {
+            $this->makeQuery()->getSchema()->onDelete($id);
+            $this->makeQuery()->whereId($id)->delete();
+        });
 
         $this->onDelete($id);
     }

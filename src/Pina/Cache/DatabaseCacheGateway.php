@@ -38,7 +38,7 @@ class DatabaseCacheGateway extends TableDataGateway
     {
         $expiredAt = "SET NEW.expired_at=DATE_ADD(NOW(), INTERVAL NEW.ttl SECOND);";
 
-        return [
+        return array_merge(parent::getTriggers(), [
             [
                 $this->getTable(),
                 'before insert',
@@ -49,7 +49,7 @@ class DatabaseCacheGateway extends TableDataGateway
                 'before update',
                 $expiredAt
             ],
-        ];
+        ]);
     }
 
     public function whereNotExpired()

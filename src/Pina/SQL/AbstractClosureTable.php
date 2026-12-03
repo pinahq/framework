@@ -51,7 +51,7 @@ abstract class AbstractClosureTable extends TableDataGateway
 
         $baseTable = $this->getBaseTable();
 
-        return [
+        return array_merge(parent::getTriggers(), [
             [
                 $baseTable,
                 'after insert',
@@ -67,6 +67,6 @@ abstract class AbstractClosureTable extends TableDataGateway
                 'after delete',
                 $deleteTreeNode . "DELETE FROM $table WHERE parent_id = OLD.id;"
             ],
-        ];
+        ]);
     }
 }

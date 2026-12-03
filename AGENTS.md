@@ -48,9 +48,25 @@ php -l path/to/File.php                     # проверка синтакси�
 - `select`/`selectAs` берут поле только из таблицы, у которой вызваны; поля присоединенной таблицы выбирай ее `select`/`selectAs`, не `calculate`.
 - `innerJoin`/`leftJoin` вызывай у таблицы, по ключам которой идет соединение; в присоединяемой таблице используй `onBy` вместо `whereBy`. `on($joinedField, $callerField)`; вызов `->on()` держи в месте соединения.
 - Нет поля `title` — переопредели `selectTitle()`. Фильтры по связанным таблицам — `whereFilters()`. `getAlias()` возвращает уже экранированный alias.
-- Триггеры: `getTriggers()` возвращает `[таблица, тип (AFTER INSERT ...), тело]`. Для счетчиков есть `Pina\DB\CounterTriggerTrait`, для мягкого удаления — `Pina\DB\SoftDeleteTrait`.
+- Триггеры: `getTriggers()` возвращает `[таблица, тип (AFTER INSERT ...), тело]`; по умолчанию это фрагменты типов полей схемы (`TypeInterface::getTriggers($table, $field)`). Переопределяя, возвращай `array_merge(parent::getTriggers(), [...])`, иначе `system.update` удалит триггеры полей.
+- Зависимость поля от других полей — `dependsOn(SomeGateway::instance()->makeFieldReference('field'))`; смысл зависимости задает тип. Счетчик строк дочерней таблицы: `->add('comment_count', __('Комментарии'), CounterType::class)->setStatic()->dependsOn(TaskCommentGateway::instance()->makeFieldReference('task_id'))`; тип поля `task_id` должен ссылаться на таблицу счетчика (`getForeignKey()`: наследник `QueryDirectoryType` или тип-идентификатор с переопределенным `getForeignKey()`). Взвешенная сумма нескольких дочерних таблиц — `new WeightedCounterType([LikeGateway::class => 1, CommentGateway::class => 2])` с зависимостями на поля этих таблиц. Для мягкого удаления — `Pina\DB\SoftDeleteTrait`.
+- Внешний ключ: тип знает цель (`getForeignKey()`), а поле включает его в БД: `->applyForeignKey($onUpdate, $onDelete)`, например `->applyForeignKey('', 'CASCADE')`. Свои ключи Gateway добавляет через `array_merge(parent::getForeignKeys(), [...])`.
 - `EnumType` напрямую не используй: создавай наследника с вариантами в конструкторе.
 - Проектируй таблицы в нормальных формах, со справочниками и типами-отношениями.
+
+### Связи многие-ко-многим (Relation)
+- Поле-связь — `Pina\Types\Relation`: `new Relation($linkTable, $linkField, $directoryField, $directoryTable)`, где `$linkField` ссылается на запись владельца, `$directoryField` — на запись справочника. Колонки в таблице владельца у поля нет: значения хранятся в таблице связей, читаются через `getData()` и пишутся через `setData()` после сохранения записи.
+- Таблица связей — отдельный Gateway с составным первичным ключом (`setPrimaryKey([$linkField, $directoryField])`) и индексом по `$directoryField`. Поле `$directoryField` объявляй типом справочника (`MotoBrandType`), тогда `play()` выводит значения через этот тип.
+- Справочник должен отдавать `title` (или переопредели `selectTitle()`), а первичный ключ владельца должен называться `id`: по нему работает фильтр в списке.
+- Повторяющуюся связь оформляй наследником:
+  - связь фиксирована — конструктор без аргументов, вызывающий `parent::__construct(...)`; тогда в схеме пиши класс: `->add('brands', __('Марки'), ServiceProviderBrandsType::class)`;
+  - меняется только таблица связей — конструктор `($linkTable, $linkField)`, а справочник задается внутри (`ObserverRelation`); в схеме — `new ObserverRelation(TaskObserverGateway::instance(), 'task_id')`.
+- В наследниках запросы строй через `makeDirectoryQuery()`/`makeRelationQuery()` (они клонируют Gateway), а не через `$this->directoryTable`. Кэш вариантов — `$this->cacheSeconds`.
+- Ограничение видимости вариантов (права, команда) задавай в запросе справочника, переданном в конструктор: оно действует и на список вариантов, и на проверку в `normalize()`. Сортировку туда не добавляй — `getVariants()` сам сортирует по title.
+- Свой вывод — переопредели `format()` (текст) и `draw()`/`play()` (HTML); значения из справочника экранируй через `Html::encode()`.
+- `setData()` заменяет весь набор связей: если поля нет в данных, связи удаляются. При частичном обновлении передавай список полей в `DataCollection::update(..., $fields)`; поле, которое не редактируется, помечай `setStatic()`.
+- Удаляй запись через `DataCollection::delete()`: в транзакции он сначала чистит данные полей через `deleteData()` типа (связи, дочерние строки), потом саму запись. Удаление в обход коллекции (`Gateway->delete()`) и удаление записи справочника его не вызывают. Полная целостность — `->applyForeignKey('', 'CASCADE')` на полях таблицы связей (их типы должны ссылаться на таблицы).
+- Добавить или удалить одну связь без пересохранения записи: `POST`/`DELETE` на `{resource}/:id/relation` с `{поле: значение}` (`storeRelation`/`destroyRelation` в `DelegatedCollectionEndpoint`).
 
 ### Endpoints
 - HTML в Endpoint не рисуй: каждый элемент интерфейса — Control.

@@ -4,6 +4,7 @@
 namespace Pina\Types;
 
 
+use Pina\DB\ForeignKey;
 use Pina\TableDataGateway;
 
 use function Pina\__;
@@ -53,6 +54,16 @@ abstract class QueryDirectoryType extends DirectoryType
         }
 
         return $value;
+    }
+
+    /**
+     * Ссылка на первичный ключ справочника без действий: их задает поле через Field::applyForeignKey
+     * @throws \Exception
+     */
+    public function getForeignKey(string $field): ?ForeignKey
+    {
+        $query = $this->makeQuery();
+        return (new ForeignKey($field))->references($query->getTable(), $query->getSinglePrimaryKey());
     }
 
     public function getSize(): int

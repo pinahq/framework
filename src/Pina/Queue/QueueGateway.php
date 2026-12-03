@@ -43,13 +43,13 @@ class QueueGateway extends TableDataGateway
 
     public function getTriggers()
     {
-        return [
+        return array_merge(parent::getTriggers(), [
             [
                 $this->getTable(),
                 'before insert',
                 "SET NEW.id=UUID(), NEW.scheduled_at=NEW.created_at+NEW.delay;"
             ],
-        ];
+        ]);
     }
 
     public function whereScheduled()

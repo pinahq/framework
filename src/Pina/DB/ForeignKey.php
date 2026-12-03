@@ -26,6 +26,16 @@ class ForeignKey implements StructureItemInterface
         return in_array($field, $this->columns);
     }
 
+    public function getReferencedTable()
+    {
+        return $this->table;
+    }
+
+    public function getReferencedKeys()
+    {
+        return $this->keys;
+    }
+
     public function references($table, $keys)
     {
         $this->table = $table;

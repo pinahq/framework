@@ -1270,6 +1270,50 @@ class Schema implements IteratorAggregate
     }
 
     /**
+     * Удаляет данные записи $id, хранящиеся во внешних источниках
+     * @param $id
+     * @throws \Exception
+     */
+    public function onDelete($id)
+    {
+        foreach ($this->getIterator() as $field) {
+            App::type($field->getType())->deleteData($id);
+        }
+    }
+
+    /**
+     * Внешние ключи, включенные полями схемы
+     * @return \Pina\DB\ForeignKey[]
+     * @throws \Exception
+     */
+    public function makeForeignKeys(): array
+    {
+        $keys = [];
+        foreach ($this->getIterator() as $field) {
+            $key = $field->makeForeignKey();
+            if ($key) {
+                $keys[] = $key;
+            }
+        }
+        return $keys;
+    }
+
+    /**
+     * Фрагменты триггеров, которые описывают типы полей схемы таблицы $table, в порядке полей
+     * @param string $table
+     * @return array
+     * @throws \Exception
+     */
+    public function makeTriggers(string $table): array
+    {
+        $triggers = [];
+        foreach ($this->getIterator() as $field) {
+            $triggers = array_merge($triggers, App::type($field->getType())->getTriggers($table, $field));
+        }
+        return $triggers;
+    }
+
+    /**
      * Синхронизирует данные во внешних источниках
      * @param $id
      * @param $data

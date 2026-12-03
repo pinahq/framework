@@ -5,6 +5,7 @@ namespace Pina\Types;
 use Pina\Controls\Control;
 use Pina\Controls\Form\FormControl;
 use Pina\Data\Field;
+use Pina\DB\ForeignKey;
 use Pina\TableDataGateway;
 
 interface TypeInterface
@@ -109,4 +110,27 @@ interface TypeInterface
      * @param $value
      */
     public function filter(TableDataGateway $query, $key, $value): void;
+
+    /**
+     * Внешний ключ, который образует значение типа в колонке $field; null, если тип ни на что не ссылается.
+     * Создается ли ключ в БД, решает поле (Field::applyForeignKey)
+     * @param string $field
+     * @return ForeignKey|null
+     */
+    public function getForeignKey(string $field): ?ForeignKey;
+
+    /**
+     * Удаляет данные значения, хранящиеся вне таблицы записи $id
+     * @param $id
+     */
+    public function deleteData($id): void;
+
+    /**
+     * Фрагменты триггеров, которые тип добавляет для поля $field таблицы $table:
+     * [[таблица, 'after insert', тело], ...]; таблица может быть чужой
+     * @param string $table
+     * @param Field $field
+     * @return array
+     */
+    public function getTriggers(string $table, Field $field): array;
 }

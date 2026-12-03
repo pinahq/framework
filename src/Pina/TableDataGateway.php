@@ -4,6 +4,7 @@ namespace Pina;
 
 use Exception;
 use Pina\Data\Field;
+use Pina\Data\FieldReference;
 use Pina\Data\Schema;
 use Pina\Data\SchemaExtension;
 use Pina\DB\StructureParser;
@@ -37,21 +38,35 @@ abstract class TableDataGateway extends SQL implements DefinitionInterface
     }
 
     /**
-     * Возвращает список триггеров
+     * Возвращает список триггеров: по умолчанию фрагменты, которые описывают типы полей схемы.
+     * Наследник добавляет свои через array_merge(parent::getTriggers(), [...])
      * @return array
+     * @throws Exception
      */
     public function getTriggers()
     {
-        return [];
+        return $this->getSchema()->makeTriggers($this->getTable());
     }
 
     /**
-     * Возвращает список внешних ключей таблицы
+     * Возвращает список внешних ключей таблицы: по умолчанию ключи, включенные полями схемы.
+     * Наследник добавляет свои через array_merge(parent::getForeignKeys(), [...])
      * @return array
+     * @throws Exception
      */
     public function getForeignKeys()
     {
-        return [];
+        return $this->getSchema()->makeForeignKeys();
+    }
+
+    /**
+     * Ссылка на поля этой таблицы для Field::dependsOn()
+     * @param string ...$fields
+     * @return FieldReference
+     */
+    public function makeFieldReference(string ...$fields): FieldReference
+    {
+        return new FieldReference($this, $fields);
     }
 
     public function __construct()

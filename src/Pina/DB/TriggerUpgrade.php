@@ -39,11 +39,7 @@ class TriggerUpgrade {
             $ts = Arr::groupColumn($ts, self::FIELD_ACTION, self::FIELD_STATEMENT);
 
             foreach ($ts as $action => $statements) {
-                foreach ($statements as $k => $v) {
-                    $statements[$k] = rtrim(trim($statements[$k]), ';').';';
-                }
-
-                $statement = 'BEGIN '.implode('', $statements).' END';
+                $statement = static::makeStatement($statements);
 
                 $realName = static::makeTriggerName($table, $action);
 
@@ -69,6 +65,25 @@ class TriggerUpgrade {
         }
 
         return array_merge($dropQueries, $createQueries);
+    }
+
+    /**
+     * Склеивает фрагменты одного события в тело триггера. Одинаковые фрагменты вставляются один раз:
+     * схема может принадлежать нескольким Gateway (наследник и родитель обходятся оба)
+     * @param string[] $statements
+     * @return string
+     */
+    public static function makeStatement(array $statements): string
+    {
+        $unique = [];
+        foreach ($statements as $statement) {
+            $normalized = rtrim(trim($statement), ';') . ';';
+            if (!in_array($normalized, $unique, true)) {
+                $unique[] = $normalized;
+            }
+        }
+
+        return 'BEGIN ' . implode('', $unique) . ' END';
     }
 
     protected static function getCreateTriggerQueries($table, $action, $statement)
