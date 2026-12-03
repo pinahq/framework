@@ -42,9 +42,18 @@ class Update extends Command
         $firstUpgrades = array();
         $lastUpgrades = array();
         $triggers = array();
+        $processed = [];
         App::modules()->walkClasses(
             'Gateway',
-            function (TableDataGateway $gw) use (&$firstUpgrades, &$lastUpgrades, &$triggers) {
+            function (TableDataGateway $gw) use (&$firstUpgrades, &$lastUpgrades, &$triggers, &$processed) {
+                // через контейнер: если приложение подменило Gateway наследником,
+                // таблица обновляется по наследнику и только один раз
+                $gw = App::make(get_class($gw));
+                if (isset($processed[get_class($gw)])) {
+                    return;
+                }
+                $processed[get_class($gw)] = true;
+
                 list($first, $last) = $gw->getUpgrades();
                 $firstUpgrades = array_merge($firstUpgrades, $first);
                 $lastUpgrades = array_merge($lastUpgrades, $last);
