@@ -6,6 +6,7 @@ use Pina\BadRequestException;
 use Pina\Mcp\InputSchemaBuilder;
 use Pina\Mcp\JsonRpcException;
 use Pina\Mcp\McpServer;
+use Pina\Mcp\ToolArgumentException;
 use Pina\Mcp\ToolRegistry;
 use Pina\Mcp\ToolResultDto;
 use Pina\Mcp\Tools\AbstractTool;
@@ -94,6 +95,53 @@ class McpServerTest extends TestCase
 
         $this->assertCount(1, $response);
         $this->assertEquals(1, $response[0]['id']);
+    }
+
+    public function testNestedSchema()
+    {
+        $error = (new InputSchemaBuilder())->string('description', 'Error', true);
+        $flow = (new InputSchemaBuilder())
+            ->string('title', 'Title')
+            ->objectList('errors', $error, 'Errors');
+        $input = (new InputSchemaBuilder())
+            ->object('flows', (new InputSchemaBuilder())
+                ->object('main_flow', $flow, 'Main')
+                ->objectList('flows', $flow, 'Alternative'), 'Flows');
+
+        $schema = $input->build();
+        $this->assertEquals('object', $schema['properties']['flows']['type']);
+        $this->assertEquals('Flows', $schema['properties']['flows']['description']);
+        $this->assertEquals('array', $schema['properties']['flows']['properties']['flows']['type']);
+        $this->assertEquals(['description'], $schema['properties']['flows']['properties']['main_flow']['properties']['errors']['items']['required']);
+
+        $extracted = $input->extract(['flows' => [
+            'main_flow' => ['title' => 'Main', 'extra' => 1, 'errors' => [['description' => 'E', 'extra' => 2]]],
+            'flows' => [],
+        ]]);
+        $this->assertEquals(['flows' => [
+            'main_flow' => ['title' => 'Main', 'errors' => [['description' => 'E']]],
+            'flows' => [],
+        ]], $extracted);
+    }
+
+    public function testNestedSchemaErrorsContainPath()
+    {
+        $input = (new InputSchemaBuilder())
+            ->objectList('flows', (new InputSchemaBuilder())->string('description', 'Description', true), 'Flows');
+
+        $this->assertArgumentError('flows[1].description', $input, ['flows' => [['description' => 'A'], ['title' => 'B']]]);
+        $this->assertArgumentError('flows', $input, ['flows' => 'text']);
+        $this->assertArgumentError('flows[0]', $input, ['flows' => ['text']]);
+    }
+
+    private function assertArgumentError(string $path, InputSchemaBuilder $input, array $arguments): void
+    {
+        try {
+            $input->extract($arguments);
+            $this->fail('ToolArgumentException expected');
+        } catch (ToolArgumentException $e) {
+            $this->assertStringContainsString($path, $e->getMessage());
+        }
     }
 
     private function request(string $method, array $params = []): array
