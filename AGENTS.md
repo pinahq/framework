@@ -32,6 +32,7 @@ php -l path/to/File.php                     # проверка синтакси�
 - **Controls** — HTML-компоненты; базовая разметка рассчитана на simple-css-styles (см. README, раздел «Интерфейс и фронтенд-ассеты»).
 - **Http**: `Endpoint`, `RichEndpoint`, `DelegatedCollectionEndpoint`, `Location`, `Request`.
 - **Events/Queue/Scheduler** — события, очереди, крон.
+- **Mcp** (`Pina\Mcp`) — MCP-сервер (JSON-RPC поверх Streamable HTTP без SSE и сессий), реестр инструментов и типовые инструменты поверх `DataCollection`.
 
 ## Как писать приложение на Pina
 
@@ -92,3 +93,49 @@ php -l path/to/File.php                     # проверка синтакси�
 - Типы данных: `format` — текст, `draw` — HTML, `play` — интерактивный HTML, `makeControl` — контрол редактирования.
 - AJAX: формы с классом `pina-form`, кнопки `ActionButton` (`pina-action`, адрес в `data-resource`, редирект в `data-redirect` только если нужен); успех — `pn.done()`, ошибка — `pn.fail()`. Endpoint отвечает JSON с `errors: [[текст, поле], ...]`.
 - Строки интерфейса на русском оборачивай в `__()`.
+
+### MCP-сервер
+Инструменты для ИИ-агентов работают поверх тех же `DataCollection` и прав роутера, что и интерфейс: валидация, ограничения видимости и события не дублируй.
+
+Модуль `Mcp` в проекте:
+```
+Mcp/
+  Module.php              роут, привязка сервера, регистрация набора инструментов
+  Endpoints/McpEndpoint   наследник Pina\Mcp\McpEndpoint с авторизацией в store()
+  Model/AppMcpServer      наследник Pina\Mcp\McpServer: getServerInfo(), getInstructions()
+  Model/DefaultToolset    весь список инструментов проекта, register(ToolRegistry)
+  Tools/                  только нетиповые инструменты проекта
+```
+
+Подключение в `Module.php`:
+```php
+App::singletons()->set(McpServer::class, Model\AppMcpServer::class);
+App::onLoad(Router::class, function (Router $router) {
+    $router->register('mcp', Endpoints\McpEndpoint::class)->permit('public')->ignoreCSRF();
+});
+App::onLoad(ToolRegistry::class, function (ToolRegistry $registry) {
+    App::load(Model\DefaultToolset::class)->register($registry);
+});
+```
+- Авторизация: базовый `McpEndpoint` ее не делает. В наследнике переопредели `store()`: нет пользователя — `makeUnauthorizedResponse($this->makeUnauthorizedError($message))`, иначе `makeResponse($this->handle($this->getBody()))`. Пользователя на ресурсе MCP определяй только по Bearer API-ключу, не по cookie (в pina-users: `BearerAuthResources::load()->add('mcp')`), иначе открыт CSRF. Там же делается лог запросов (`$this->failure` — непредвиденная ошибка сервера).
+- Инструмент доступен, если пользователю разрешен ресурс роутера (`permissionResource` или ресурс `CollectionResourceDto`). Недоступные инструменты не попадают в `tools/list`. Пустой ресурс — доступно всем, кто прошел авторизацию endpoint.
+
+Заведение инструментов:
+1. Опиши сущность как ресурс: `new CollectionResourceDto(TaskCollection::class, 'tasks', 'tasks/:id', $idResolver)` — коллекция, ресурс для проверки прав, шаблон ссылки на карточку (`_url` в ответе). Человекочитаемые ID: `KeyFieldIdResolver(TaskGateway::class, 'key')` (TEAM-12), `PrefixedIdResolver('UC-')`.
+2. Входные аргументы — `InputSchemaBuilder`: `string`/`integer`/`integerList`/`choice`/`enum(имя, EnumType-наследник)`. Инструмент получает только объявленные аргументы, обязательные проверены. Имена аргументов совпадают с полями схемы коллекции или фильтра. Общие наборы полей выноси в методы `DefaultToolset` (`makeTaskFields($input, $required)`).
+3. Выбери типовой инструмент `Pina\Mcp\Tools`:
+   - `SearchCollectionTool` — список по фильтрам `getFilterSchema()`, аргументы `page`/`per_page` добавляются сами, длинные поля сокращаются;
+   - `GetRecordTool` — карточка по `id`;
+   - `CreateRecordTool` — создание с умолчаниями из `getNewRecord()`;
+   - `UpdateRecordTool` — частичное изменение, вход начинай с `string(AbstractCollectionTool::ID_ARGUMENT, ..., true)`; узкие действия (`change_task_status`) — тот же класс с одним полем;
+   - `ListChildRecordsTool`/`AddChildRecordTool` — вложенная коллекция (комментарии), доступ проверяется через родительскую запись;
+   - `LookupTool` — варианты справочного типа (`DirectoryType`), аргументы из переданной схемы уходят типу как контекст.
+4. Нетиповое поведение — наследник в `Tools/` проекта. Дополнительная проверка перед типовой операцией — наследуй типовой инструмент и вызови `parent::execute()`. Новая операция — наследуй `AbstractCollectionTool`/`AbstractChildCollectionTool` (есть `makeCollection()`, `resolveRecordId()`, `serializeRecord()`). Инструмент не от коллекции — наследуй `AbstractTool`. Обязательно реализуй `isReadOnly()` и `execute(array $arguments): ToolResultDto`.
+5. Зарегистрируй инструмент в `DefaultToolset::register()`, группируя по сущностям (`registerTasks()`, `registerLookups()`). Инструменты других модулей регистрируются их `App::onLoad(ToolRegistry::class, ...)`. Повторное имя — `LogicException`.
+
+Правила:
+- Имена — `snake_case` «глагол_сущность»: `search_tasks`, `get_task`, `create_task`, `update_task`, `list_task_comments`, `add_task_comment`, справочники — `list_*`. Заголовок и описания — в `__()`.
+- Описание инструмента и аргументов — единственная документация для агента. Пиши в них, откуда брать ID (`ID статуса (см. list_task_statuses)`), форматы (`ДД.ММ.ГГГГ`), умолчания и побочные эффекты (уведомления). Как начинать работу — в `getInstructions()` сервера.
+- Ошибки: некорректные аргументы — `ToolArgumentException`, валидация — `BadRequestException`/`ValidateException`, нет записи — `NotFoundException`. Сервер вернет их агенту как результат с `isError`, чтобы он исправил запрос. Прочие исключения логируются в канал `McpServer::LOG_CHANNEL` и скрываются от агента. Исключения сам не лови.
+- Результат — `ToolResultDto::success($data)`. Записи сериализуй через `RecordSerializer`: сырые значения, подписи справочников в `_titles`, ссылка `_url`. Файлы — `withImage()`/`withTextResource()`/`withBlobResource()`.
+- Изменения данных делай только через коллекцию (`add`/`update`), не через Gateway: иначе пропустишь валидацию, права и события.
