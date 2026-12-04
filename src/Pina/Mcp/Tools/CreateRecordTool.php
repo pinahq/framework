@@ -23,8 +23,10 @@ class CreateRecordTool extends AbstractCollectionTool
     {
         $collection = $this->makeCollection();
 
-        $defaults = $collection->getNewRecord([], [])->getData();
-        $id = $collection->add(array_merge($defaults, $arguments));
+        $data = array_merge($collection->getNewRecord([], [])->getData(), $arguments);
+        // форма создания предзаполняет незаданные поля умолчаниями типов; агент передает только нужные поля
+        $collection->getCreationSchema()->fillDefaults($data);
+        $id = $collection->add($data);
 
         Log::info(McpServer::LOG_CHANNEL, sprintf('Tool %s created record %s.', $this->getName(), $id), [
             'fields' => array_keys($arguments),

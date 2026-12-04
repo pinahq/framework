@@ -11,6 +11,7 @@ use Pina\Types\IpAddressType;
 use Pina\Types\JsonType;
 use Pina\Types\QueryDirectoryType;
 use Pina\Types\SecretTokenType;
+use Pina\Types\StringType;
 use Pina\Types\UnsignedIntegerType;
 use Pina\Types\ValidateException;
 
@@ -52,6 +53,18 @@ class TypesTest extends TestCase
         $type = new TestNullableDirectoryType();
         $this->assertNull($type->normalize('', false));
         $this->assertNull($type->normalize(null, false));
+    }
+
+    public function testStringNormalizesMissingValueToEmpty()
+    {
+        set_error_handler(function (int $errno, string $message) {
+            throw new ErrorException($message, 0, $errno);
+        }, E_DEPRECATED);
+        try {
+            $this->assertSame('', (new StringType())->normalize(null, false));
+        } finally {
+            restore_error_handler();
+        }
     }
 
     public function testSecretToken()

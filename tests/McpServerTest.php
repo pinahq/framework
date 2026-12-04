@@ -3,6 +3,13 @@
 use PHPUnit\Framework\TestCase;
 use Pina\App;
 use Pina\BadRequestException;
+use Pina\Data\DataCollection;
+use Pina\Data\DataRecord;
+use Pina\Data\Schema;
+use Pina\Mcp\CollectionResourceDto;
+use Pina\Mcp\Tools\CreateRecordTool;
+use Pina\Types\EnabledType;
+use Pina\Types\StringType;
 use Pina\Mcp\InputSchemaBuilder;
 use Pina\Mcp\JsonRpcException;
 use Pina\Mcp\McpServer;
@@ -144,6 +151,17 @@ class McpServerTest extends TestCase
         }
     }
 
+    public function testCreateRecordFillsSchemaDefaults()
+    {
+        $resource = new CollectionResourceDto(McpCreationCollection::class, '', '');
+        $tool = new CreateRecordTool('create', 'Create', 'Creates', $resource, (new InputSchemaBuilder())->string('title', 'Title', true));
+
+        $result = $tool->call(['title' => 'Hello']);
+
+        $this->assertFalse($result->toArray()['isError']);
+        $this->assertSame(['title' => 'Hello', 'enabled' => 'Y'], McpCreationCollection::$added);
+    }
+
     private function request(string $method, array $params = []): array
     {
         /** @var McpServer $server */
@@ -187,6 +205,37 @@ class McpEchoTool extends AbstractTool
         }
 
         return ToolResultDto::success($arguments);
+    }
+}
+
+class McpCreationCollection extends DataCollection
+{
+    public static array $added = [];
+
+    protected function makeQuery()
+    {
+        return null;
+    }
+
+    public function getSchema($context = []): Schema
+    {
+        $schema = new Schema();
+        $schema->add('title', 'Title', StringType::class);
+        $schema->add('enabled', 'Enabled', EnabledType::class);
+
+        return $schema;
+    }
+
+    public function add(array $data, array $context = []): string
+    {
+        static::$added = $data;
+
+        return '1';
+    }
+
+    public function getRecord(string $id, array $context = []): DataRecord
+    {
+        return new DataRecord(static::$added, $this->getSchema());
     }
 }
 

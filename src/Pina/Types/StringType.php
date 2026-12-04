@@ -101,7 +101,7 @@ class StringType implements TypeInterface
 
     public function normalize($value, $isMandatory)
     {
-        $value = trim($value);
+        $value = trim((string) $value);
 
         if (empty($value) && $isMandatory) {
             throw new ValidateException(__("Укажите значение"));
