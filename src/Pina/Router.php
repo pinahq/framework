@@ -114,6 +114,12 @@ class Router extends RouteGroup
 
     protected function run($resource, $method, $data = [])
     {
+        list($controller) = Url::route($resource, $method);
+        if ($this->locateRoute($controller) === null) {
+            Response::notFound()->send();
+            return;
+        }
+
         if (!$this->isPermitted($resource)) {
             Response::forbidden()->send();
             return;

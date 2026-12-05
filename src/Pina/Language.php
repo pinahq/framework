@@ -141,6 +141,9 @@ class Language
 
     public static function getCode()
     {
+        if (!isset(static::$code)) {
+            static::init();
+        }
         return static::$code;
     }
 

@@ -12,6 +12,7 @@ use Pina\Controls\Place\Meta;
 use Pina\CSRF;
 use Pina\Html;
 use Pina\Input;
+use Pina\Language;
 use Pina\Menu\AdminMenu;
 use Pina\Menu\MainMenu;
 use Pina\Menu\MobileBurger;
@@ -32,7 +33,8 @@ class DefaultLayout extends ControlContainer
         //вначале генерируем тег body, чтобы все контролы внутри body смогли зарегистировать css перед генерацией head
         $body = Html::tag('body', $this->drawBody(), $this->makeAttributes());
         $head = Html::tag('head', $this->drawHead());
-        return '<!DOCTYPE html>' . "\n" . Html::tag('html', $head . $body . $this->drawJs());
+        $lang = Language::getCode();
+        return '<!DOCTYPE html>' . "\n" . Html::tag('html', $head . $body . $this->drawJs(), $lang ? ['lang' => $lang] : []);
     }
 
     protected function loadResources()

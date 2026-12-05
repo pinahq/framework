@@ -75,7 +75,7 @@ class Meta extends Control
 
     protected function isPropertyAttribute($name)
     {
-        if (strpos($name, 'og:') === 0) {
+        if (strpos($name, 'og:') === 0 || strpos($name, 'article:') === 0) {
             return true;
         }
         return false;
