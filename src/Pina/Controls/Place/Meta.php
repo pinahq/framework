@@ -15,6 +15,8 @@ class Meta extends Control
 
     protected $titleTemplate = '%s';
 
+    protected $jsonLd = [];
+
     /**
      * @param string $template Шаблон заголовка страницы, %s заменяется на title, например '%s - Мой сайт'
      */
@@ -30,6 +32,15 @@ class Meta extends Control
         return $this;
     }
 
+    /**
+     * Добавляет структурированные данные schema.org, например ['@context' => 'https://schema.org', '@type' => 'Article', ...]
+     */
+    public function addJsonLd(array $data)
+    {
+        $this->jsonLd[] = $data;
+        return $this;
+    }
+
     public function draw(): string
     {
         $r = '';
@@ -40,7 +51,17 @@ class Meta extends Control
                 $r .= $this->drawMetaLine($name, $content);
             }
         }
+        foreach ($this->jsonLd as $data) {
+            $r .= $this->drawJsonLd($data);
+        }
         return $r;
+    }
+
+    protected function drawJsonLd(array $data)
+    {
+        // JSON_HEX_TAG не дает данным закрыть тег script
+        $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG);
+        return Html::tag('script', $json, ['type' => 'application/ld+json']);
     }
 
     protected function drawMetaLine($name, $content)
