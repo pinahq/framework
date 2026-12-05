@@ -85,6 +85,11 @@ protected function createFilterForm(): FilterForm
 ### Папка config
 Содержит настроечный файлы
 
+В `config/build.php` деплой записывает выкатываемую ревизию. Типовой `Pina\Http\BuildEndpoint` отдает его содержимое в JSON, чтобы проверить, какая версия работает на сервере:
+```php
+$router->register('build', \Pina\Http\BuildEndpoint::class)->permit('public');
+```
+
 ### Папка public
 Здесь храним файл index.php, который обрабатывает все HTTP запросы, так же здесь храним статику (css, js, картинки).
 
