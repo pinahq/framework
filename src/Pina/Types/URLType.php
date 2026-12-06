@@ -3,8 +3,8 @@
 
 namespace Pina\Types;
 
-use Pina\App;
 use Pina\Html;
+use Pina\Url;
 
 use function Pina\__;
 
@@ -38,8 +38,7 @@ class URLType extends StringType
 
     protected function isExternalLink(string $link)
     {
-        $host = parse_url($link, PHP_URL_HOST);
-        return !empty($host) && $host != App::host();
+        return !Url::isLocal($link);
     }
 
 }

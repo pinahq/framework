@@ -3,16 +3,14 @@
 namespace Pina\Controls\Components;
 
 use Pina\App;
+use Pina\Url;
 
 class PermittedLinkedButton extends LinkedButton
 {
     protected function draw(): string
     {
-        $parsed = parse_url($this->link);
-        if ($parsed['host'] == App::host()) {
-            if (!App::access()->isPermitted($parsed['path'])) {
-                return '';
-            }
+        if (Url::isLocal($this->link) && !App::access()->isPermitted(parse_url($this->link, PHP_URL_PATH) ?? '')) {
+            return '';
         }
         return parent::draw();
     }

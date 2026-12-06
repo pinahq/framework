@@ -225,4 +225,28 @@ class UrlTest extends TestCase
         $this->assertTrue(Url::nestedWeight('http://a.com/products', 'http://b.com/products') == 0);
     }
 
+    /**
+     * @dataProvider isLocalProvider
+     */
+    public function testIsLocal(string $appHost, string $link, bool $expected)
+    {
+        $_SERVER['HTTP_HOST'] = $appHost;
+        $this->assertSame($expected, Url::isLocal($link));
+        unset($_SERVER['HTTP_HOST']);
+    }
+
+    public function isLocalProvider()
+    {
+        return [
+            ['a.com', '/products', true],
+            ['a.com', 'products', true],
+            ['a.com', 'http://a.com/products', true],
+            ['a.com', 'http://b.com/products', false],
+            ['127.0.0.1:8099', 'http://127.0.0.1:8099/manage-products', true],
+            ['127.0.0.1:8099', 'http://127.0.0.1:8098/manage-products', false],
+            ['127.0.0.1:8099', 'http://127.0.0.1/manage-products', false],
+            ['a.com', 'http://a.com:8080/products', false],
+        ];
+    }
+
 }

@@ -7,6 +7,7 @@ namespace Pina\Controls\Nav;
 use Pina\Access;
 use Pina\App;
 use Pina\Html;
+use Pina\Url;
 
 class LinkNavItem extends NavItem
 {
@@ -32,13 +33,11 @@ class LinkNavItem extends NavItem
 
     protected function isPermitted(): bool
     {
-        $parsed = parse_url($this->link);
-
-        if (empty($parsed['host']) || $parsed['host'] == App::host()) {
-            return App::access()->isPermitted($parsed['path']);
+        if (!Url::isLocal($this->link)) {
+            return true;
         }
 
-        return true;
+        return App::access()->isPermitted(parse_url($this->link, PHP_URL_PATH) ?? '');
     }
 
     protected function draw(): string
@@ -67,8 +66,7 @@ class LinkNavItem extends NavItem
             return true;
         }
 
-        $host = parse_url($this->link, PHP_URL_HOST);
-        return !empty($host) && $host != App::host();
+        return !Url::isLocal($this->link);
     }
 
 }

@@ -209,6 +209,21 @@ class Url
     }
 
     /**
+     * Ведет ли ссылка на это же приложение: ссылка без хоста или с тем же хостом и портом, что у App::host()
+     */
+    public static function isLocal(string $link): bool
+    {
+        $parsed = parse_url($link);
+        if (empty($parsed['host'])) {
+            return true;
+        }
+
+        $authority = $parsed['host'] . (isset($parsed['port']) ? ':' . $parsed['port'] : '');
+
+        return $authority === App::host();
+    }
+
+    /**
      * Проверяет, является ли $nested вложенным в $base URL, чтобы понять, выделить ли $base, как активный пункт или нет
      * Возвращает вес сходства или 0, если сходтсво отсутствует.
      * Если в меню присутсвует несколько общих ссылок, то активной стоит пометить ту, у которой выше вес сходства

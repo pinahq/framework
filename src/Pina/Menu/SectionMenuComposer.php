@@ -6,6 +6,7 @@ use Pina\App;
 use Pina\Container\SingletonTrait;
 use Pina\Controls\Control;
 use Pina\Controls\Nav\Nav;
+use Pina\Url;
 
 class SectionMenuComposer
 {
@@ -15,12 +16,11 @@ class SectionMenuComposer
 
     public function register($link, SectionMenu $menu)
     {
-        $parsed = parse_url($link);
-        if (!empty($parsed['host']) && $parsed['host'] != App::host()) {
+        if (!Url::isLocal($link)) {
             return;
         }
 
-        $path = trim($parsed['path'], '/');
+        $path = trim(parse_url($link, PHP_URL_PATH) ?? '', '/');
         if (strpos($path, '/') !== false) {
             return;
         }
