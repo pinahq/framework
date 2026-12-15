@@ -13,6 +13,12 @@ class Update extends Command
 
     protected function execute($input = '')
     {
+        // dry-run только печатает SQL: инсталляторы меняют данные и рассчитывают на уже обновленную схему
+        if ($input == 'test') {
+            echo join("\n", $this->getUpgrades());
+            return;
+        }
+
         $this->prepare();
         $this->upgrade($input);
         $this->install();
@@ -27,14 +33,7 @@ class Update extends Command
 
     protected function upgrade($input)
     {
-        $upgrades = $this->getUpgrades($input == 'force');
-
-        if ($input == 'test') {
-            echo join("\n", $upgrades);
-            return;
-        }
-
-        $this->doUpgrades($upgrades);
+        $this->doUpgrades($this->getUpgrades($input == 'force'));
     }
 
     protected function getUpgrades($forceTriggers = false)
