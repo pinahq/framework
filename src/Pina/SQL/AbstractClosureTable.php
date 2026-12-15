@@ -13,6 +13,16 @@ abstract class AbstractClosureTable extends TableDataGateway
 
     abstract protected function getBaseTable(): string;
 
+    protected function getBaseIdField(): string
+    {
+        return 'id';
+    }
+
+    protected function getBaseParentField(): string
+    {
+        return 'parent_id';
+    }
+
     /**
      * @return Schema
      * @throws \Exception
@@ -32,22 +42,24 @@ abstract class AbstractClosureTable extends TableDataGateway
     public function getTriggers()
     {
         $table = $this->getTable();
+        $id = $this->getBaseIdField();
+        $parentId = $this->getBaseParentField();
 
         $addTreeNode = "
-            IF (NEW.parent_id IS NOT NULL) THEN
+            IF (NEW.$parentId IS NOT NULL) THEN
                 INSERT INTO $table (parent_id, id, length)
-                SELECT $table.parent_id, NEW.id, $table.length + 1
-                FROM $table WHERE id = NEW.parent_id
+                SELECT $table.parent_id, NEW.$id, $table.length + 1
+                FROM $table WHERE id = NEW.$parentId
                 UNION
-                SELECT NEW.parent_id, NEW.id, 1;
+                SELECT NEW.$parentId, NEW.$id, 1;
             END IF;";
 
-        $deleteTreeNode = "DELETE `t1` FROM $table as t1 JOIN $table t2 ON t1.id = t2.id AND t2.parent_id = OLD.id JOIN $table t3 ON t1.parent_id = t3.parent_id AND t3.id = OLD.id;";
-        $deleteTreeNode .= "DELETE FROM $table WHERE id = OLD.id;";
+        $deleteTreeNode = "DELETE `t1` FROM $table as t1 JOIN $table t2 ON t1.id = t2.id AND t2.parent_id = OLD.$id JOIN $table t3 ON t1.parent_id = t3.parent_id AND t3.id = OLD.$id;";
+        $deleteTreeNode .= "DELETE FROM $table WHERE id = OLD.$id;";
 
-        $updateTreeNode = "INSERT INTO $table (parent_id, id, length) SELECT t1.parent_id, t2.id, t1.length + t2.length FROM $table t1 CROSS JOIN $table t2 WHERE t1.id = NEW.id AND t2.parent_id = NEW.id;";
+        $updateTreeNode = "INSERT INTO $table (parent_id, id, length) SELECT t1.parent_id, t2.id, t1.length + t2.length FROM $table t1 CROSS JOIN $table t2 WHERE t1.id = NEW.$id AND t2.parent_id = NEW.$id;";
 
-        $updateCondition = "OLD.parent_id <> NEW.parent_id OR (OLD.parent_id IS NULL AND NEW.parent_id IS NOT NULL) OR (OLD.parent_id IS NOT NULL AND NEW.parent_id IS NULL)";
+        $updateCondition = "OLD.$parentId <> NEW.$parentId OR (OLD.$parentId IS NULL AND NEW.$parentId IS NOT NULL) OR (OLD.$parentId IS NOT NULL AND NEW.$parentId IS NULL)";
 
         $baseTable = $this->getBaseTable();
 
@@ -65,7 +77,7 @@ abstract class AbstractClosureTable extends TableDataGateway
             [
                 $baseTable,
                 'after delete',
-                $deleteTreeNode . "DELETE FROM $table WHERE parent_id = OLD.id;"
+                $deleteTreeNode . "DELETE FROM $table WHERE parent_id = OLD.$id;"
             ],
         ]);
     }
