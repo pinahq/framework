@@ -40,6 +40,7 @@ php -l path/to/File.php                     # проверка синтакси�
 Модуль — папка в `src/` или `App/` с `Module.php` и `Installation.php`. Типовые подпапки:
 `Collections/` (DataCollection), `Commands/` (Command), `Controls/` (Control), `Endpoints/`, `Exceptions/`, `Menu/`, `DTO/`, `Model/` (бизнес-логика), `SQL/` (TableDataGateway), `Types/` (TypeInterface), `Widgets/` (контролы с доступом к данным).
 Вместо ассоциативных массивов передавай DTO.
+Имя класса заканчивается суффиксом его типа: `*Endpoint`, `*Collection`, `*Gateway`, `*Type`, `*Menu`, `*Dto`, `*Exception`, `*Interface`, `*Trait`.
 
 ### Gateway
 - Структура таблицы задается схемой в `getSchema()`/`addSchema()`; БД руками не меняй.
